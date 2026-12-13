@@ -104,8 +104,12 @@ function findAfter(rawLines: string[], labels: string[], valueRe: RegExp, reject
       if (end < 0) continue;
       const candidates = [lines[i].slice(end), lines[i + 1] ?? "", lines[i + 2] ?? ""];
       for (const c of candidates) {
-        const v = c.match(valueRe)?.[0];
-        if (v && !(reject && reject(v))) return v.trim();
+        // ไล่ทุกค่าที่ตรงรูปแบบในบรรทัด (ไม่ใช่แค่ตัวแรก) แล้วข้ามค่าที่ถูก reject
+        const g = new RegExp(valueRe.source, valueRe.flags.includes("g") ? valueRe.flags : valueRe.flags + "g");
+        for (const m of c.matchAll(g)) {
+          const v = m[0].trim();
+          if (v && !(reject && reject(v))) return v;
+        }
       }
     }
   }
@@ -135,13 +139,21 @@ export function toDate(text: string): Date | null {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-export function parseReceiptLines(lines: string[]) {
+/** หมายเลขอ้างอิงการยื่นแบบ เช่น P360007114450 (อยู่บรรทัดเดียวกับเลขที่ใบเสร็จ ต้องข้าม) */
+const FILING_REF_RE = /^P\d{9,}$/i;
+
+export function parseReceiptLines(lines: string[], ref = "") {
   const payDate = findAfter(lines, ["วันชำระเงิน/วันนำส่ง", "วันชำระเงิน", "วันนำส่ง", "วันที่ชำระ"], DATE_RE);
   const receiptNo = findAfter(
     lines,
     ["เลขที่ใบเสร็จรับเงิน", "เลขที่ใบเสร็จ", "เลขที่ใบรับ"],
     RECEIPT_NO_RE,
-    (v) => DATE_RE.test(v) || AMOUNT_RE.test(v),
+    (v) =>
+      DATE_RE.test(v) ||
+      AMOUNT_RE.test(v) ||
+      FILING_REF_RE.test(v) ||
+      (!!ref && v.toUpperCase() === ref.toUpperCase()) ||
+      /^\d{1,2}\/\d{4}$/.test(v), // เดือน/ปีภาษี
   );
   const amountText = findAfter(lines, ["จำนวนเงิน(บาท)", "จำนวนเงิน", "รวมเงิน", "ยอดชำระ"], AMOUNT_RE);
   const amount = amountText ? Number(amountText.replace(/,/g, "")) : null;
@@ -150,7 +162,7 @@ export function parseReceiptLines(lines: string[]) {
 
 export async function parseReceipt(file: string, ref: string): Promise<ReceiptData> {
   const lines = await pdfLines(file);
-  const { payDate, receiptNo, amount } = parseReceiptLines(lines);
+  const { payDate, receiptNo, amount } = parseReceiptLines(lines, ref);
   const ok = !!(payDate && toDate(payDate) && receiptNo && amount !== null);
   if (!ok) {
     // เก็บข้อความที่อ่านได้ไว้ดูว่าทำไมจับค่าไม่ได้
