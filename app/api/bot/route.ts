@@ -4,7 +4,6 @@ import {
   getStatus,
   IS_CLOUD,
   openBrowser,
-  rebuildAllExcel,
   requestStop,
   startRun,
   type RunOptions,
@@ -39,9 +38,6 @@ export async function POST(req: Request) {
         break;
       case "stop":
         requestStop();
-        break;
-      case "excel":
-        await rebuildAllExcel();
         break;
       case "close":
         await closeBrowser();

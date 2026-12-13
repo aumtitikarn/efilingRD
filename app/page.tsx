@@ -351,11 +351,6 @@ export default function Home() {
                   ปิดเบราว์เซอร์
                 </button>
               </div>
-              <div className="actions small">
-                <button className="btn secondary" onClick={() => call("excel")} disabled={busy || running}>
-                  📊 สร้าง Excel PP36 จากไฟล์ที่โหลดไว้
-                </button>
-              </div>
               {error && <div className="alert">{error}</div>}
 
               <div className="output">
@@ -365,7 +360,7 @@ export default function Home() {
                   <div>📁 {previewFolder}</div>
                   <div className="indent">📄 [เลขอ้างอิง]_form.pdf</div>
                   <div className="indent">📄 [เลขอ้างอิง]_receipt.pdf</div>
-                  <div className="indent">📊 {previewFolder}_receipts.xlsx <span className="tag">เฉพาะ PP36</span></div>
+                  <div className="indent">📊 {previewFolder}_receipts.xlsx <span className="tag">สร้างอัตโนมัติเมื่อเลือก PP36</span></div>
                 </div>
               </div>
             </section>

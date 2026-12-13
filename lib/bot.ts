@@ -334,22 +334,6 @@ async function writeExcel(dir: string) {
   }
 }
 
-/** สร้าง Excel ใหม่จากไฟล์ใบเสร็จที่ดาวน์โหลดไว้แล้วทุกโฟลเดอร์ (PP36-*) */
-export async function rebuildAllExcel() {
-  if (state.running) throw new Error("บอทกำลังทำงานอยู่");
-  state.running = true;
-  try {
-    const entries = await fs.readdir(OUTPUT_DIR, { withFileTypes: true }).catch(() => []);
-    const dirs = entries
-      .filter((e) => e.isDirectory() && [...EXCEL_FORM_TYPES].some((t) => e.name.startsWith(`${t}-`)))
-      .map((e) => path.join(OUTPUT_DIR, e.name));
-    if (!dirs.length) log("ไม่พบโฟลเดอร์ PP36 ที่ดาวน์โหลดไว้", "warn");
-    for (const d of dirs) await writeExcel(d);
-  } finally {
-    state.running = false;
-  }
-}
-
 /** ไปหน้าถัดไปของตาราง (รองรับ pagination แบบ ant / bootstrap / ngx) */
 async function goNextPage(page: Page): Promise<boolean> {
   const candidates = [
