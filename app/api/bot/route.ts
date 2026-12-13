@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   closeBrowser,
   getStatus,
+  IS_CLOUD,
   openBrowser,
   rebuildAllExcel,
   requestStop,
@@ -17,6 +18,12 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (IS_CLOUD) {
+    return NextResponse.json(
+      { error: "แอปนี้ต้องรันบนเครื่องของคุณเอง (ดับเบิลคลิก start.bat) — บน cloud เปิดเบราว์เซอร์และบันทึกไฟล์ลงเครื่องไม่ได้" },
+      { status: 501 },
+    );
+  }
   const body = (await req.json().catch(() => ({}))) as { action?: string } & Partial<RunOptions>;
   try {
     switch (body.action) {

@@ -8,7 +8,10 @@ import { buildReceiptExcel, saveMeta } from "./receipt";
 /** ประเภทแบบที่ต้องสร้าง Excel สรุปใบเสร็จ */
 const EXCEL_FORM_TYPES = new Set(["PP36"]);
 
-export const FORM_STATUS_URL = "https://efiling.rd.go.th/rd-efiling-web/form-status";
+/** รันบน cloud/serverless (Vercel, Netlify, AWS Lambda) — บอทใช้งานไม่ได้ ต้องรันบนเครื่องตัวเอง */
+export const IS_CLOUD = !!(process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+export const FORM_STATUS_URL ="https://efiling.rd.go.th/rd-efiling-web/form-status";
 
 /** โฟลเดอร์ปลายทาง: ~/Documents/efilingRD (เปลี่ยนได้ด้วย env EFILING_OUTPUT_DIR) */
 export const OUTPUT_DIR =
@@ -59,6 +62,7 @@ function log(msg: string, level: BotState["logs"][number]["level"] = "info") {
 
 export function getStatus() {
   return {
+    cloud: IS_CLOUD,
     browserOpen: !!state.context,
     running: state.running,
     stats: state.stats,

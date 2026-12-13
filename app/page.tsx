@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FORM_TYPES, toEnglishFormType } from "@/lib/formTypes";
 
 type Status = {
+  cloud?: boolean;
   browserOpen: boolean;
   running: boolean;
   stats: { scanned: number; matched: number; downloaded: number; skipped: number; failed: number };
@@ -164,14 +165,17 @@ export default function Home() {
   const toggle = (th: string) =>
     setSelected((s) => (s.includes(th) ? s.filter((x) => x !== th) : [...s, th]));
 
-  const running = !!status?.running;
+  const cloud = !!status?.cloud;
+  const running = !!status?.running || cloud; // บน cloud ปิดปุ่มทั้งหมด
   const browserOpen = !!status?.browserOpen;
   const s = status?.stats;
   const previewFolder = `${allTypes[0] ? toEnglishFormType(allTypes[0]) : "PP36"}-${dateFrom || "2026-12-09"}`;
   const progress = s && s.matched > 0 ? Math.round(((s.downloaded + s.skipped + s.failed) / s.matched) * 100) : 0;
 
-  const pill = running
-    ? { cls: "pill run", text: "กำลังดาวน์โหลด" }
+  const pill = cloud
+    ? { cls: "pill idle", text: "ต้องรันบนเครื่อง" }
+    : running
+    ?{ cls: "pill run", text: "กำลังดาวน์โหลด" }
     : browserOpen
       ? { cls: "pill ready", text: "เบราว์เซอร์พร้อม" }
       : { cls: "pill idle", text: "ยังไม่เปิดเบราว์เซอร์" };
@@ -202,6 +206,29 @@ export default function Home() {
       </header>
 
       <main className="container">
+        {cloud && (
+          <section className="card cloud-banner">
+            <div className="cloud-icon">⚠️</div>
+            <div>
+              <h2>แอปนี้ต้องรันบนเครื่องของคุณเอง</h2>
+              <p>
+                เว็บที่เปิดอยู่นี้อยู่บน cloud ซึ่ง<b>เปิดเบราว์เซอร์ให้ล็อกอิน e-Filing ไม่ได้</b> และ
+                <b>บันทึกไฟล์ลงโฟลเดอร์ Documents ในเครื่องคุณไม่ได้</b> ปุ่มต่าง ๆ จึงถูกปิดไว้
+              </p>
+              <ol>
+                <li>ติดตั้ง Node.js จาก <a href="https://nodejs.org" target="_blank" rel="noreferrer">nodejs.org</a></li>
+                <li>
+                  ดาวน์โหลดโค้ด:{" "}
+                  <a href="https://github.com/aumtitikarn/efilingRD/archive/refs/heads/main.zip">ไฟล์ ZIP</a> หรือ{" "}
+                  <code>git clone https://github.com/aumtitikarn/efilingRD.git</code>
+                </li>
+                <li>
+                  ดับเบิลคลิก <code>start.bat</code> — จะติดตั้งแพ็กเกจและเปิด http://localhost:3000 ให้อัตโนมัติ
+                </li>
+              </ol>
+            </div>
+          </section>
+        )}
         <div className="grid">
           {/* ---------- ซ้าย: ตั้งค่า ---------- */}
           <div className="col">
@@ -313,11 +340,11 @@ export default function Home() {
                   onClick={() => call("run", { formTypes: allTypes, dateFrom, dateTo })}
                   disabled={busy || running}
                 >
-                  {running ? "กำลังทำงาน…" : "▶ เริ่มดาวน์โหลด"}
+                  {running && !cloud ? "กำลังทำงาน…" : "▶ เริ่มดาวน์โหลด"}
                 </button>
               </div>
               <div className="actions small">
-                <button className="btn danger-outline" onClick={() => call("stop")} disabled={!running}>
+                <button className="btn danger-outline" onClick={() => call("stop")} disabled={!running || cloud}>
                   ■ หยุด
                 </button>
                 <button className="btn ghost" onClick={() => call("close")} disabled={busy || !browserOpen}>
